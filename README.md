@@ -10,6 +10,8 @@
 
 **FigItOut helps you read papers and check the answers against the original pages.** Ask about an experiment, follow up on a result, or compare several papers in your library. Open a citation to see the passage, table, or figure beside the conversation.
 
+We built FigItOut’s **agent harness** on [CoreCoder](https://github.com/he-yufeng/CoreCoder), a Claude Code–style coding agent. We kept its agent loop, tool calling, and context management, then added paper search, figure and table reading, and citation checks.
+
 ## Demo
 
 We tried two questions about the EMCAD paper. “Do B0 and B2 use the same encoder?” Then, “Did every score go up with B2?”

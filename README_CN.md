@@ -10,6 +10,8 @@
 
 **FigItOut 是一款论文阅读助手。** 你可以拿一篇论文追问实验细节，也可以把几篇论文放在一起比较。读到想核实的数字，点一下「查看依据」，原文和 PDF 页面就会出现在对话旁边。
 
+我们基于 Claude Code 风格的编程智能体 [CoreCoder](https://github.com/he-yufeng/CoreCoder) 搭建了 FigItOut 的 **Agent Harness**。这套框架沿用了 CoreCoder 的主循环、工具调用和上下文管理机制，并加入了论文检索、图表阅读和引用校验。
+
 ## 网页演示
 
 拿 EMCAD 这篇论文试试。先问「B0 和 B2 用的是同一个编码器吗？」再追问「那换成 B2，表里的分数都提高了吗？」
