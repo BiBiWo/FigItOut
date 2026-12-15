@@ -21,8 +21,6 @@ The mean went up, but the SP score dropped from 92.66% to 92.17%. In the demo, y
   <img src="assets/demo.gif" alt="Ask about two encoders, follow up on the results, then open the cited PDF page beside the conversation." width="100%">
 </picture>
 
-[Still image](assets/workspace.png) · [Two-page sample PDF](examples/emcad-synapse.pdf) · [Table 2 in the original paper](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6)
-
 Recorded in the local web app with scripted replies. The app searched the sample, checked citations, and opened the PDF page during the recording.
 
 ## What you can do

@@ -21,8 +21,6 @@
   <img src="assets/demo.gif" alt="先问两版模型用了什么编码器，再追问实验结果，最后点开引用，在对话旁边查看 PDF 原页。" width="100%">
 </picture>
 
-[查看静态截图](assets/workspace.png) · [下载两页示例](examples/emcad-synapse.pdf) · [核对原论文表 2](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6)
-
 动图录自本地网页。两轮回答用了预设文本，检索、引用校验和 PDF 预览走的都是实际流程。
 
 ## 能做什么
