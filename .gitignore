@@ -38,7 +38,7 @@ article_pdfs/
 
 # Keep personal papers, model weights and session storage out of releases.
 *.pdf
-!examples/field-notes.pdf
+!examples/emcad-synapse.pdf
 *.sqlite*
 *.faiss
 *.safetensors

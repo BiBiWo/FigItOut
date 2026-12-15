@@ -8,15 +8,15 @@
 
 # FigItOut · 抠图者
 
-**Ask a question about a paper, then open the page behind the answer.** FigItOut searches your PDFs, reads passages and figures, and links each citation to a source you can inspect.
+**Read image segmentation papers with the evidence in view.** FigItOut searches PDFs, reads tables and figures, and links answers to the pages it inspected. It was evaluated on 14 segmentation papers.
 
-> “Which light trap caught the most moths? How many did the other two catch?”
+> On Synapse, PVT-EMCAD-B2 has a higher mean Dice score than B0. Does it also segment the spleen better?
 
-Open **查看依据** next to the answer. On page 2, the three bars show 42, 28 and 14 moths. The caption adds a useful caveat. The traps ran for just **one night**.
+**No.** Mean Dice rose from 81.97% to 83.63%, but spleen Dice fell from 92.66% to 92.17%. The average hides a **0.49 percentage point drop** for the spleen. Check the **SP** column of [EMCAD, CVPR 2024, Table 2 (PDF p. 6)](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6).
 
-[![FigItOut web app showing a Chinese question, a cited answer and the original bar chart](assets/workspace.png)](examples/field-notes.pdf)
+[![FigItOut showing the cited comparison of mean and spleen Dice on Synapse](assets/workspace.png)](examples/emcad-synapse.pdf)
 
-<sub>Live UI with a scripted response and the [two-page demo PDF](examples/field-notes.pdf). The counts are synthetic. Click the screenshot to inspect the source.</sub>
+<sub>Web app with a scripted reply. Open the [two-page reading guide](examples/emcad-synapse.pdf) to check the scores on page 2. It summarizes published results and adds the differences between models.</sub>
 
 ## Quick start
 
@@ -28,11 +28,11 @@ cd FigItOut
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[rag]"
-figitout ingest examples/field-notes.pdf --backend offline --index .evidencedesk/demo
-figitout search "most moths" --mode bm25 --top-k 1 --backend offline --index .evidencedesk/demo
+figitout ingest examples/emcad-synapse.pdf --backend offline --index .evidencedesk/emcad-demo
+figitout search "spleen Dice" --mode bm25 --top-k 1 --backend offline --index .evidencedesk/emcad-demo
 ```
 
-Look for `"page": 2` and `The blue trap recorded the most moths (42)`. The demo uses BM25 with a lightweight hash index. Try `"metres apart"` to find the setup on page 1.
+Look for `"page": 2` and `Spleen Dice fell by 0.49 points`. Try `"encoder variants"` to find the two backbones on page 1. The demo uses BM25 with a lightweight hash index.
 
 ## Web app
 
@@ -46,8 +46,8 @@ cp -n .env.example .env
 Set `EVIDENCEDESK_API_KEY`, `EVIDENCEDESK_BASE_URL` and `EVIDENCEDESK_MODEL` for an OpenAI-compatible model with tool calling. Set `EVIDENCEDESK_VISION_MODEL` to a model that accepts images to read figures. Use the default model selection in the [Chinese web interface](README_CN.md).
 
 ```bash
-figitout ingest examples/field-notes.pdf --structure-only --index .evidencedesk/papers
-figitout figures --corpus examples/field-notes.pdf --index .evidencedesk/papers
+figitout ingest examples/emcad-synapse.pdf --structure-only --index .evidencedesk/papers
+figitout figures --corpus examples/emcad-synapse.pdf --index .evidencedesk/papers
 figitout serve --no-dispatch --index .evidencedesk/papers
 ```
 

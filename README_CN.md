@@ -8,15 +8,15 @@
 
 # FigItOut · 抠图者
 
-**点开回答里的引用，直接回到论文原页。** FigItOut 能在本地资料库里搜索论文、阅读原文和图表，支持多轮追问。你可以逐条查看它用过的证据。
+**读图像分割论文时，点开引用就能核对原文、表格和图像。** FigItOut 支持多轮追问，已在 14 篇分割论文上完成评测。
 
-> 图 1 中，哪种灯光诱捕到的飞蛾最多？另外两组呢？
+> 在 Synapse 多器官分割任务上，PVT-EMCAD-B2 的平均 Dice 比 B0 高，脾脏分割也更好吗？
 
-点击回答旁的「查看依据」，再打开原始 PDF 第 2 页。柱状图显示蓝光 42 只、白光 28 只、琥珀光 14 只。图注里还有一个容易忽略的限定条件，**观测只持续了一晚**。
+**没有。** 平均 Dice 从 81.97% 升到 83.63%，但脾脏的 Dice 从 92.66% 降到 92.17%，**下降了 0.49 个百分点**。打开 [EMCAD 论文第 6 页表 2](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6)，对照两行模型的平均值和脾脏（SP）列就能核实。
 
-[![网页演示，左侧为问答，右侧为被引用的 PDF 原页](assets/workspace.png)](examples/field-notes.pdf)
+[![FigItOut 网页展示 Synapse 平均 Dice 与脾脏 Dice 对比，右侧是引用的导读原页](assets/workspace.png)](examples/emcad-synapse.pdf)
 
-<sub>截图取自实际网页，使用脚本回放回答和[两页示例 PDF](examples/field-notes.pdf)。示例数据为虚构，点击截图即可查阅原文件。</sub>
+<sub>截图来自实际网页，回答采用脚本回放。点击「查看依据」打开[两页论文导读](examples/emcad-synapse.pdf)的第 2 页，表中分数取自原论文，差值根据原表计算。</sub>
 
 ## 快速开始
 
@@ -28,11 +28,11 @@ cd FigItOut
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[rag]"
-figitout ingest examples/field-notes.pdf --backend offline --index .evidencedesk/demo
-figitout search "most moths" --mode bm25 --top-k 1 --backend offline --index .evidencedesk/demo
+figitout ingest examples/emcad-synapse.pdf --backend offline --index .evidencedesk/emcad-demo
+figitout search "spleen Dice" --mode bm25 --top-k 1 --backend offline --index .evidencedesk/emcad-demo
 ```
 
-在结果里找 `"page": 2` 和 `The blue trap recorded the most moths (42)`。把搜索词换成 `"metres apart"` 可以查到第 1 页的实验布置。此处使用轻量哈希索引和 BM25 关键词检索。
+在结果里找 `"page": 2` 和 `Spleen Dice fell by 0.49 points`。把搜索词换成 `"encoder variants"`，可以在第 1 页查到两种模型各自使用的编码器。此处使用轻量哈希索引和 BM25 关键词检索。
 
 ## 网页问答
 
@@ -53,8 +53,8 @@ cp -n .env.example .env
 | `EVIDENCEDESK_VISION_MODEL` | 读图用的视觉模型，留空时按配置回退 |
 
 ```bash
-figitout ingest examples/field-notes.pdf --structure-only --index .evidencedesk/papers
-figitout figures --corpus examples/field-notes.pdf --index .evidencedesk/papers
+figitout ingest examples/emcad-synapse.pdf --structure-only --index .evidencedesk/papers
+figitout figures --corpus examples/emcad-synapse.pdf --index .evidencedesk/papers
 figitout serve --no-dispatch --index .evidencedesk/papers
 ```
 
