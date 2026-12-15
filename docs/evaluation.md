@@ -2,7 +2,7 @@
 
 [English overview](../README.md) · [中文首页](../README_CN.md)
 
-The V6 research pipeline processed **14 segmentation papers, 163 pages and 728 text chunks**. Its 200 tasks contained 240 user turns. A multi-turn dialogue counts as one task. This historical run used the EvidenceDesk command, which FigItOut retains. The [EMCAD reading guide](../examples/emcad-synapse.pdf) illustrates how to check [Table 2 of the paper](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6). Its Dice scores measure segmentation quality. The task scores below measure how well FigItOut answered questions.
+The V6 research pipeline processed **14 papers from one research area, 163 pages and 728 text chunks**. Its 200 tasks contained 240 user turns. A multi-turn dialogue counts as one task. This historical run used the EvidenceDesk command, which FigItOut retains. The [EMCAD reading guide](../examples/emcad-synapse.pdf) illustrates how to check [Table 2 of the paper](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6). Its Dice scores measure segmentation quality. The task scores below measure how well FigItOut answered questions.
 
 ## End-to-end results
 
