@@ -1,0 +1,18 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "write_file",
+      "command": "python examples/research_hook.py pre"
+    },
+    {
+      "matcher": "edit_file",
+      "command": "python examples/research_hook.py pre"
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "*",
+      "command": "python examples/research_hook.py post"
+    }
+  ]
+}

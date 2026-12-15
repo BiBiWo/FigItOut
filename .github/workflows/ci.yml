@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "article/**"
+      - "*.md"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "article/**"
+      - "*.md"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -U pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run tests
+        run: >-
+          python -m pytest tests/ -v
+          --ignore-glob="tests/test_rag*.py"
+          --ignore-glob="tests/test_research*.py"
+          --ignore=tests/test_pdf_probe.py
+          --ignore-glob="tests/test_unified*.py"
+          --ignore-glob="tests/test_indexed*.py"
+          --ignore-glob="tests/test_review*.py"
+          --ignore=tests/test_retrieval_experiment.py
+
+      - name: Compile
+        run: python -m compileall -q corecoder tests
+
+  research:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install CPU and research dependencies
+        run: |
+          python -m pip install -U pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,rag,local,web,pdf]"
+      - name: Run complete offline suite
+        run: python -m pytest tests/ -v
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Build
+        run: |
+          python -m pip install -U pip build twine
+          python -m build
+          python -m twine check dist/*
+
+      - name: Verify installed wheel
+        run: |
+          python -m pip install dist/*.whl pytest
+          python -I tests/check_installed_wheel.py dist/*.whl
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install ruff
+        run: python -m pip install -e ".[dev]"
+
+      - name: Ruff check
+        run: ruff check corecoder tests
+
+      - name: Research format check
+        run: >-
+          ruff format --check corecoder/rag
+          tests/test_rag*.py tests/test_research*.py tests/test_pdf_probe.py
+          examples/research examples/research_hook.py
+
+      - name: Public contract type check
+        run: mypy

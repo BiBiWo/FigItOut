@@ -1,0 +1,46 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 352" width="1280" height="352" role="img" aria-labelledby="name desc">
+  <title id="name">FigItOut</title>
+  <desc id="desc">Read the paper. Follow the evidence. A magnifying glass traces a chart on a stack of papers.</desc>
+  <defs>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.3" fill="#92d4c1" opacity=".19"/></pattern>
+    <linearGradient id="bg" x2="1" y2=".5"><stop stop-color="#0b212d"/><stop offset="1" stop-color="#123b41"/></linearGradient>
+    <path id="star" d="M0-18Q2-2 18 0Q2 2 0 18Q-2 2-18 0Q-2-2 0-18"/>
+    <clipPath id="lens"><circle cx="1014" cy="171" r="66"/></clipPath>
+  </defs>
+  <rect width="1280" height="352" rx="22" fill="url(#bg)"/>
+  <rect width="1280" height="352" rx="22" fill="url(#grid)"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g fill="#80efd2" font-size="16" font-weight="bold" letter-spacing="3.5">
+      <path fill="none" stroke="#80efd2" stroke-width="3" d="M73 68h10l6-11 8 22 8-16 4 5h11"/>
+      <text x="137" y="74">MULTIMODAL RESEARCH AGENT</text>
+    </g>
+    <text x="64" y="215" font-weight="900" font-size="145" letter-spacing="-8" fill="#f6f7e9">Fig<tspan fill="#85efd1">It</tspan>Out<tspan fill="#ffb868">.</tspan></text>
+    <text x="75" y="287" font-size="30" letter-spacing=".2" fill="#d7e9e6">Read the paper. Follow the evidence.</text>
+  </g>
+  <g fill="none" stroke="#88ddc6"><ellipse cx="973" cy="174" rx="260" ry="98" transform="rotate(-18 973 174)" stroke-dasharray="5 8" stroke-width="2" opacity=".55"/>
+    <circle cx="972" cy="174" r="156" opacity=".23"/><circle cx="972" cy="174" r="131" opacity=".23"/></g>
+  <g fill="#ffb868"><use xlink:href="#star" x="800" y="87"/><use xlink:href="#star" x="1165" y="219"/><circle cx="1197" cy="76" r="5"/></g>
+  <g fill="#85efd1"><use xlink:href="#star" x="747" y="214"/><use xlink:href="#star" x="1125" y="73"/><circle cx="829" cy="294" r="5"/></g>
+  <g stroke="#102d37" stroke-width="5" stroke-linejoin="round">
+    <rect x="861" y="62" width="188" height="242" rx="13" fill="#419c91" transform="rotate(-15 955 183)"/>
+    <rect x="879" y="54" width="188" height="242" rx="13" fill="#83e5c6" transform="rotate(-5 973 175)"/>
+    <g transform="rotate(8 985 169)">
+      <path d="M902 44H1037L1080 87V276Q1080 289 1067 289H902Q889 289 889 276V57Q889 44 902 44Z" fill="#fff8df"/>
+      <path d="M1037 44V87H1080" fill="#ffbd70"/>
+      <path d="M914 81H984" stroke-width="10" stroke-linecap="round"/>
+      <path d="M914 105H1017M914 121H971M914 244H1050M914 259H1001" stroke="#a0b7ab" stroke-linecap="round"/>
+      <rect x="912" y="147" width="129" height="74" rx="4" fill="#deedda" stroke="none"/>
+      <path d="M921 204L946 182 964 193 989 165" stroke="#168478" fill="none"/>
+    </g>
+    <path d="M1066 224L1134 292" stroke-width="33" stroke-linecap="round"/>
+    <path d="M1066 224L1134 292" stroke="#ffb868" stroke-width="21" stroke-linecap="round"/>
+    <circle cx="1014" cy="171" r="79" fill="#ffb868"/>
+    <circle cx="1014" cy="171" r="66" fill="#e7fae9"/>
+    <g clip-path="url(#lens)" fill="none">
+      <path d="M930 145H1100M930 171H1100M930 197H1100M988 100V245M1014 100V245M1040 100V245" stroke="#badfd3" stroke-width="2"/>
+      <path d="M944 211L986 169 1015 186 1046 141 1088 151" stroke="#148477" stroke-width="8"/>
+      <circle cx="1046" cy="141" r="10" fill="#ffaf5f" stroke-width="4"/>
+    </g>
+    <path d="M968 151Q975 131 997 124" stroke="white" fill="none" stroke-width="9" stroke-linecap="round"/>
+  </g>
+</svg>

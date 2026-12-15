@@ -1,0 +1,30 @@
+{
+  "protocol": "evidencedesk-eval-v1",
+  "primary_metrics": [
+    "hit_at_5",
+    "recall_at_5",
+    "task_success",
+    "faithfulness"
+  ],
+  "additional_metrics": [
+    "cumulative_evidence_recall",
+    "citation_evidence_recall",
+    "unsupported_claim_rate",
+    "uncertain_claim_rate",
+    "refusal_accuracy"
+  ],
+  "retrieval_unit": [
+    "doc_id",
+    "paragraph_id"
+  ],
+  "retrieval_k": 5,
+  "aggregation": "macro; micro recall separately",
+  "empty_claim_faithfulness": null,
+  "unknown_is_not_zero": true,
+  "judge_max_requests_default": 2,
+  "source_sha256": {
+    "corecoder/rag/evaluation.py": "e742390fcbbe6d791d9b31ce97fbb8a51fe9ae6727c186537e024209da99a150",
+    "docs/EVALUATION_PROTOCOL.md": "aea63e12bc7e37f3e3fb5888c5adc7a427582742f67ca894e88b188c71c096b2"
+  },
+  "formal_holdout_run": false
+}
