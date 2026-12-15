@@ -196,11 +196,14 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
                 raise HTTPException(409, "Session is running")
         try:
             runner = ResearchRunner.load(path, kb, llm_factory(), **options)
-            last_answer = next(
-                (m.get("content", "") for m in reversed(runner.agent.messages) if m["role"] == "assistant" and m.get("content")),
-                "",
-            )
-            citation_status, citations, invalid = runner._citation_result(last_answer)
+            turns = runner.message_turns()
+            messages = [
+                {"role": m["role"], "content": m["content"], "turn": turns.get(i)}
+                for i, m in enumerate(runner.agent.messages)
+                if m["role"] in ("user", "assistant") and m.get("content")
+            ]
+            last = next((m for m in reversed(messages) if m["role"] == "assistant"), {})
+            citation_status, citations, invalid = runner._citation_result(last.get("content", ""), turn=last.get("turn"))
             return {
                 "session_id": session_id,
                 "state": runner.state,
@@ -213,11 +216,8 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
                 "citations": citations,
                 "citation_status": citation_status,
                 "invalid_citations": invalid,
-                "messages": [
-                    {"role": m["role"], "content": m.get("content", "")}
-                    for m in runner.agent.messages
-                    if m["role"] in ("user", "assistant") and m.get("content")
-                ],
+                "messages": messages,
+                "turn": last.get("turn"),
             }
         except (ValueError, OSError):
             raise HTTPException(409, "Session cannot be restored; create a new session") from None
@@ -267,7 +267,7 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
         return await asyncio.shield(task)
 
     @app.get("/api/sessions/{session_id}/citations/{chunk_id}")
-    def citation(session_id: str, chunk_id: str):
+    def citation(session_id: str, chunk_id: str, turn: int | None = None):
         path = path_for(session_id)
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", chunk_id):
             raise HTTPException(404, "Invalid citation ID")
@@ -276,11 +276,27 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
                 raise HTTPException(409, "研究仍在运行，请完成后再查看来源。")
         try:
             runner = ResearchRunner.load(path, kb, llm_factory(), **options)
+            # Older clients only supply a chunk ID. Prefer its latest accepted occurrence.
+            if turn is None:
+                turn = next(
+                    (i for i in range(len(runner.citation_turns), 0, -1) if chunk_id in runner.citation_turns[i - 1]["sources"]),
+                    None,
+                )
+            if turn is not None:
+                if not 1 <= turn <= len(runner.citation_turns):
+                    raise HTTPException(404, "未知的回答。")
+                _, citations, _ = runner._citation_result(f"[[{chunk_id}]]", turn=turn)
+                if not citations:
+                    raise HTTPException(404, "该引用未通过本轮来源校验。")
+                return citations[0]
+
+            # Legacy sessions predate per-answer validation records.
+            turns = runner.message_turns()
             was_cited = any(
-                message.get("role") == "assistant" and f"[[{chunk_id}]]" in (message.get("content") or "")
-                for message in runner.agent.messages
+                i not in turns and message.get("role") == "assistant" and f"[[{chunk_id}]]" in (message.get("content") or "")
+                for i, message in enumerate(runner.agent.messages)
             )
-            if chunk_id in runner.evidence and not was_cited:
+            if chunk_id in runner.evidence and not was_cited and not runner.citation_turns:
                 # Compression records retain citation provenance after older messages disappear.
                 for record in directory.glob(f"{session_id}.*.compact.json"):
                     try:
@@ -298,7 +314,7 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
                         continue
             if chunk_id not in runner.evidence or not was_cited:
                 raise HTTPException(404, "该引用未在此会话中实际读取并引用，无法展示来源。")
-            _, citations, _ = runner._citation_result(f"[[{chunk_id}]]")
+            _, citations, _ = runner._citation_result(f"[[{chunk_id}]]", legacy_lookup=True)
             if not citations:
                 raise HTTPException(404, "该引用未通过来源校验。")
             return citations[0]
@@ -340,8 +356,8 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
             raise HTTPException(409, "Figure source is unavailable or changed") from None
 
     @app.get("/api/sessions/{session_id}/citations/{chunk_id}/page")
-    def citation_page(session_id: str, chunk_id: str):
-        cited = citation(session_id, chunk_id)
+    def citation_page(session_id: str, chunk_id: str, turn: int | None = None):
+        cited = citation(session_id, chunk_id, turn)
         store = options.get("visual_store")
         if store is None:
             raise HTTPException(404, "当前资料没有可预览的PDF原页。")
@@ -389,7 +405,9 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
 
         def work():
             try:
+                previous_turn = len(runner.citation_turns)
                 result = runner.run(body.question)
+                result["turn"] = len(runner.citation_turns) if len(runner.citation_turns) > previous_turn else None
                 result["run_id"] = run_id
                 result.update(model=body.model, model_name=selected["name"])
                 runner.save(path)

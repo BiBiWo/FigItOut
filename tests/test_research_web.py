@@ -335,3 +335,98 @@ def test_web_publishes_effective_budget_and_honors_explicit_overrides(tmp_path):
     result = events(c.post(f"/api/sessions/{sid}/ask", json={"question": "q"}))[0]
     assert result["status"] == "insufficient_evidence"
     assert all(result["limits"][key] == value for key, value in limits.items())
+
+
+def test_restore_keeps_per_answer_scope_and_rejects_later_reads(tmp_path):
+    from tests.test_research_nlu_memory import Papers, plan
+
+    batches = iter(
+        [
+            [plan(("p3",)), call("read_section", {"chunk_id": "c3"}), answer("Old [[c3]]")],
+            [
+                plan(("p1", "p2"), intent="comparison"),
+                call("read_section", {"chunk_id": "c1"}),
+                answer("Compare [[c1]] [[c3]] [[c2]]"),
+            ],
+            [plan(("p2",)), call("read_section", {"chunk_id": "c2"}), answer("New [[c2]]")],
+        ]
+    )
+
+    def app():
+        return TestClient(
+            create_app(
+                Papers(),
+                lambda: ScriptedLLM([]),
+                tmp_path,
+                {"query_rewrite": True},
+                {"default": {"name": "test", "factory": lambda: ScriptedLLM(next(batches))}},
+            )
+        )
+
+    c = app()
+    path = "/api/sessions/" + c.post("/api/sessions", json={}).json()["session_id"]
+    first = events(c.post(path + "/ask", json={"question": "Explain RMem"}))[0]
+    second = events(c.post(path + "/ask", json={"question": "Compare EMCAD and LiVOS"}))[0]
+    assert first["status"] == "ok" and second["invalid_citations"] == ["c3", "c2"]
+    restored = app().get(path).json()
+    assert restored["citation_status"] == "invalid_citations"
+    assert restored["invalid_citations"] == ["c3", "c2"]
+    assert [r["chunk_id"] for r in restored["citations"]] == ["c1"]
+    assert restored["messages"][-1]["turn"] == second["turn"]
+    assert events(c.post(path + "/ask", json={"question": "Explain LiVOS"}))[0]["status"] == "ok"
+    for cid in ["c2", "c3"]:
+        assert c.get(f"{path}/citations/{cid}", params={"turn": second["turn"]}).status_code == 404
+    assert c.get(path + "/citations/c3", params={"turn": first["turn"]}).status_code == 200
+    assert c.get(path + "/citations/c1", params={"turn": 999}).status_code == 404
+
+
+def test_web_bold_citation_uses_original_turn_after_restore(tmp_path):
+    """Optional browser test with the real page and HTTP handlers, no external service."""
+    playwright = pytest.importorskip("playwright.sync_api")
+
+    c = client(tmp_path, lambda: ScriptedLLM([call("read_section", {"chunk_id": "c1"}), answer("**83% [[c1]]**")]))
+    sid = session(c)
+    path = f"/api/sessions/{sid}"
+    turn = events(c.post(path + "/ask", json={"question": "Accuracy?"}))[0]["turn"]
+    events(c.post(path + "/ask", json={"question": "Again?"}))
+
+    def respond(route):
+        response = c.get(route.request.url)
+        route.fulfill(status=response.status_code, body=response.content, content_type=response.headers["content-type"])
+
+    with playwright.sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except playwright.Error as exc:
+            if "Executable doesn't exist" in str(exc):
+                pytest.skip("Playwright Chromium is not installed")
+            raise
+        page = browser.new_page()
+        page.route("http://testserver/**", respond)
+        page.goto("http://testserver/")
+        page.evaluate("id => localStorage.setItem('evidencedesk-session', id)", sid)
+        page.click("#restore")
+        buttons = page.locator("#history strong .cite")
+        buttons.first.wait_for(timeout=5000)
+        assert buttons.count() == 2
+        with page.expect_response(f"http://testserver{path}/citations/c1?turn={turn}", timeout=5000) as opened:
+            buttons.first.click()
+        assert opened.value.ok
+        page.locator(f'#sources details[open][data-turn="{turn}"]').wait_for(timeout=5000)
+        browser.close()
+
+
+def test_legacy_citation_still_opens_after_upgrade(tmp_path):
+    c = client(tmp_path, lambda: ScriptedLLM([call("read_section", {"chunk_id": "c1"}), answer()]))
+    sid = session(c)
+    path = f"/api/sessions/{sid}"
+    events(c.post(path + "/ask", json={"question": "Accuracy?"}))
+    saved = tmp_path / f"{sid}.json"
+    legacy = json.loads(saved.read_text())
+    del legacy["citation_turns"]
+    saved.write_text(json.dumps(legacy))
+    assert c.get(path).json()["citation_status"] == "ok"
+    assert c.get(path + "/citations/c1").status_code == 200
+    assert c.get(path + "/citations/c1?turn=1").status_code == 404
+    assert events(c.post(path + "/ask", json={"question": "Again?"}))[0]["turn"] == 1
+    assert c.get(path + "/citations/c1?turn=1").status_code == 200

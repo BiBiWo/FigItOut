@@ -28,6 +28,7 @@ from ..tools.base import Tool
 from .contracts import ResearchResult
 
 _CITATION = re.compile(r"\[\[([^\[\]\n]{1,256})\]\]")
+_OBSERVATION_FIELDS = ("text", "vision_question", "vision_model", "uncertainties", "evidence_hash")
 _ENCODING = None
 _ANSWER_MARKER = re.compile(
     r"^\s*(?:\#{1,6}\s+|[-+*]\s+)?(?:\*\*|__|`|\*)?"
@@ -656,6 +657,8 @@ class ResearchRunner:
         }
         self.user_questions: list[str] = []
         self.evidence: dict[str, dict] = {}
+        # Kept outside model messages so provider requests never include UI metadata.
+        self.citation_turns: list[dict] = []
         self.trace: list[dict] = []
         self.usage: dict = {}
         self._lock = threading.RLock()
@@ -853,19 +856,72 @@ class ResearchRunner:
             if any(versions.get(doc) != version for note in notes for doc, version in note.get("sources", {}).items()):
                 raise ValueError("saved memory is stale; remove or refresh its source-backed note")
 
-    def _citation_result(self, answer):
+    def _record_citations(self, answer, citations):
+        """Freeze accepted IDs at answer time. Only observations vary for a given source."""
+        sources = {}
+        for citation in citations:
+            cid = citation["chunk_id"]
+            evidence = self.evidence[cid]
+            sources[cid] = {key: evidence[key] for key in _OBSERVATION_FIELDS} if evidence.get("kind") == "visual" else None
+        self.citation_turns.append(
+            {
+                "answer_hash": hashlib.sha256(answer.encode()).hexdigest(),
+                "doc_ids": list(self._turn_doc_ids),
+                "page": _requested_visual_page(self),
+                "sources": sources,
+            }
+        )
+
+    def message_turns(self):
+        """Match retained final answers from newest to oldest, even after prefix compaction."""
+        turn = len(self.citation_turns)
+        result = {}
+        for index in reversed(range(len(self.agent.messages))):
+            if not turn:
+                break
+            message = self.agent.messages[index]
+            if message["role"] != "assistant" or message.get("tool_calls"):
+                continue
+            digest = hashlib.sha256((message.get("content") or "").encode()).hexdigest()
+            if digest == self.citation_turns[turn - 1]["answer_hash"]:
+                result[index] = turn
+                turn -= 1
+        return result
+
+    def _turn_evidence(self, record):
+        # The ledger has already been checked against the current documents and PDF.
+        # Reuse its source fields and verify each older observation against the same image.
+        evidence = {}
+        for cid, observation in record["sources"].items():
+            source = self.evidence.get(cid)
+            if source is None:
+                raise ValueError("unknown citation source")
+            if source.get("kind") == "visual":
+                if not isinstance(observation, dict) or set(observation) != set(_OBSERVATION_FIELDS):
+                    raise ValueError("invalid saved observation")
+                source = {**source, **observation}
+                if _evidence_hash(source) != source["evidence_hash"]:
+                    raise ValueError("saved observation changed")
+            elif observation is not None:
+                raise ValueError("unexpected observation for text")
+            evidence[cid] = source
+        return evidence
+
+    def _citation_result(self, answer, *, turn=None, legacy_lookup=False):
         ids = list(dict.fromkeys(_CITATION.findall(answer)))
-        visual_page = _requested_visual_page(self)
+        ledger = self.evidence
+        doc_ids = self._turn_doc_ids
+        visual_page = None if legacy_lookup else _requested_visual_page(self)
+        if turn is not None:
+            record = self.citation_turns[turn - 1]
+            ledger = self._turn_evidence(record)
+            doc_ids, visual_page = record["doc_ids"], record["page"]
         invalid = [
             cid
             for cid in ids
-            if cid not in self.evidence
-            or (self._turn_doc_ids and self.evidence[cid]["doc_id"] not in self._turn_doc_ids)
-            or (
-                visual_page is not None
-                and self.evidence[cid].get("kind") == "visual"
-                and self.evidence[cid].get("page") != visual_page
-            )
+            if cid not in ledger
+            or (doc_ids and ledger[cid]["doc_id"] not in doc_ids)
+            or (visual_page is not None and ledger[cid].get("kind") == "visual" and ledger[cid].get("page") != visual_page)
         ]
         citations = [
             {
@@ -884,10 +940,10 @@ class ResearchRunner:
             }
             for cid in ids
             if cid not in invalid
-            for evidence in [self.evidence[cid]]
+            for evidence in [ledger[cid]]
         ]
         for citation in citations:
-            evidence = self.evidence[citation["chunk_id"]]
+            evidence = ledger[citation["chunk_id"]]
             if evidence.get("kind") == "visual":
                 citation.update(
                     {
@@ -1360,6 +1416,10 @@ This is an evidence-limited check, not independent verification. Do not call too
                 self.user_questions = (self.user_questions + [question])[-6:]
                 # Tool caps can interrupt a parallel batch before replies reach history.
                 self._repair_pending_history()
+            if answer and self.agent.messages:
+                last = self.agent.messages[-1]
+                if last["role"] == "assistant" and last.get("content") == answer and not last.get("tool_calls"):
+                    self._record_citations(answer, citations if status not in {"error", "stopped"} else [])
             self._event("run_end", status=status, stop_reason=stop_reason)
             return {
                 "answer": answer,
@@ -1410,6 +1470,7 @@ This is an evidence-limited check, not independent verification. Do not call too
                 "state": self.state,
                 "messages": self.agent.messages,
                 "evidence": self.evidence,
+                "citation_turns": self.citation_turns,
                 "runtime": {
                     "enabled": self.upstream_features,
                     "plan_mode": self.agent.plan_mode,
@@ -1494,6 +1555,22 @@ This is an evidence-limited check, not independent verification. Do not call too
         cls._validate_history(messages)
         runner.state, runner.evidence = state, evidence
         runner.agent.messages = messages
+        turns = data.get("citation_turns", [])
+        if not isinstance(turns, list):
+            raise ValueError("invalid citation history")  # noqa: TRY004 - malformed persisted schema
+        for record in turns:
+            if (
+                not isinstance(record, dict)
+                or not isinstance(record.get("answer_hash"), str)
+                or not re.fullmatch(r"[a-f0-9]{64}", record["answer_hash"])
+                or not isinstance(record.get("doc_ids"), list)
+                or not all(isinstance(doc, str) for doc in record["doc_ids"])
+                or not isinstance(record.get("sources"), dict)
+                or "page" not in record
+                or (record["page"] is not None and type(record["page"]) is not int)
+            ):
+                raise ValueError("invalid citation turn")
+        runner.citation_turns = turns
         if "user_questions" in data:
             history = data["user_questions"]
             if (

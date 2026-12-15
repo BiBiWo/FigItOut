@@ -162,6 +162,6 @@ python -m pytest tests -q
 
 [![CoreCoder engine size](https://img.shields.io/badge/engine-1532_LoC-176d63)](corecoder/agent.py)
 
-Python package inventory including the upstream engine and the research extension, verified by [tests](tests/test_core.py) — 48 files, 10,155 physical lines, 8,937 net lines.
+Python package inventory including the upstream engine and the research extension, verified by [tests](tests/test_core.py) — 48 files, 10,250 physical lines, 9,023 net lines.
 
 </details>

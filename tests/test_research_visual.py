@@ -388,3 +388,48 @@ def test_text_citation_pdf_page_preview_does_not_register_visual_evidence(source
     assert client.get(endpoint, headers={"Origin": "https://evil.example"}).status_code == 403
     pdf.write_bytes(b"changed original")
     assert client.get(endpoint).status_code == 409
+
+
+def test_web_repeated_visual_citation_preserves_observations_and_page_scope(source, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from corecoder.rag.web import create_app
+    from tests.test_research_web import events
+
+    pdf, kb, store, identifier = source
+
+    def read(question):
+        return call("read_figure", {"visual_id": identifier, "question": question})
+
+    same_answer = f"Table 1 [[{identifier}]]"
+    model = ScriptedLLM(
+        [read("Method?"), answer(same_answer), read("Value?"), answer(same_answer), answer(f"Wrong page [[{identifier}]]")]
+    )
+    vision = ScriptedLLM([vision_answer("Method A"), vision_answer("42.5")])
+    options = {"visual_store": store, "model_factories": {"read_figure": lambda: vision}}
+    client = TestClient(create_app(kb, lambda: model, tmp_path / "sessions", options))
+    path = "/api/sessions/" + client.post("/api/sessions", json={"doc_id": "p1"}).json()["session_id"]
+    endpoint = f"{path}/citations/{identifier}"
+    first, second, wrong = [
+        events(client.post(path + "/ask", json={"question": q}))[0]
+        for q in ["Method on PDF page 1?", "Value on PDF page 1?", "What about PDF page 2?"]
+    ]
+    assert first["status"] == second["status"] == "ok"
+    assert wrong["status"] == "invalid_citations"
+    assert client.get(endpoint).status_code == 200
+    restored = client.get(path).json()
+    assert restored["citation_status"] == "invalid_citations"
+    turns = [m["turn"] for m in restored["messages"] if m["role"] == "assistant"]
+    assert turns == [first["turn"], second["turn"], wrong["turn"]]
+    assert client.get(endpoint, params={"turn": turns[0]}).json()["text"] == "Method A"
+    assert client.get(endpoint, params={"turn": turns[1]}).json()["text"] == "42.5"
+    assert client.get(endpoint, params={"turn": turns[2]}).status_code == 404
+    saved = tmp_path / "sessions" / (path.split("/")[-1] + ".json")
+    original = saved.read_bytes()
+    data = json.loads(original)
+    data["citation_turns"][0]["sources"][identifier]["text"] = "altered"
+    saved.write_text(json.dumps(data))
+    assert client.get(endpoint, params={"turn": turns[0]}).status_code == 409
+    saved.write_bytes(original)
+    pdf.write_bytes(b"changed")
+    assert client.get(endpoint, params={"turn": turns[0]}).status_code == 409
