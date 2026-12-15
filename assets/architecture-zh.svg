@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 820" width="1080" height="820" role="img" aria-labelledby="title">
+  <title id="title">FigItOut · 从提问到可核查的引用</title>
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.25" fill="#b4c8c5" opacity=".48"/></pattern>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2=".4"><stop stop-color="#0B2431"/><stop offset="1" stop-color="#164349"/></linearGradient>
+    <linearGradient id="mint" x2=".2" y2="1"><stop stop-color="#E0F7EF"/><stop offset="1" stop-color="#F6FCF9"/></linearGradient>
+    <linearGradient id="sand" x2=".2" y2="1"><stop stop-color="#FFE9CE"/><stop offset="1" stop-color="#FFFAF2"/></linearGradient>
+  </defs>
+  <rect width="1080" height="820" fill="#F6F8F6" rx="24"/>
+  <rect width="1080" height="820" fill="url(#grid)" rx="24"/>
+  <g font-family="Arial, Helvetica, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+    <rect x="32" y="34" width="420" height="112" rx="18" fill="#FFFFFF" stroke="#B8CECB" stroke-width="1.6"/>
+    <g transform="translate(56 65) scale(1)">
+      <g fill="none" stroke="#0E695C" stroke-width="3" stroke-linejoin="round">
+        <path d="M9 4H37Q44 4 44 11V28Q44 35 37 35H23L12 44V35H9Q2 35 2 28V11Q2 4 9 4Z" fill="#D3F6E8"/>
+        <path d="M13 16H33M13 24H26" stroke-linecap="round"/></g>
+    </g>
+    <text x="120" y="78" font-size="16" font-weight="700" text-anchor="start" letter-spacing="2" fill="#086856">用户提问</text>
+    <text x="120" y="112" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">B2 的脾脏 Dice 更高吗？</text>
+    <path d="M452 90H497" stroke="#517778" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <path d="M494 82v16l12-8z" fill="#517778"/>
+    <rect x="508" y="24" width="540" height="132" rx="20" fill="url(#sea)" stroke="none" stroke-width="1.6"/>
+    <g transform="translate(537 57) scale(1)">
+      <circle cx="32" cy="32" r="30" fill="#244F55" stroke="#7FE3C8" stroke-width="2"/>
+      <path d="M16 32L32 16 48 32 32 48Z" fill="none" stroke="#82ECD0" stroke-width="2.5"/>
+      <circle cx="32" cy="32" r="6" fill="#FFC27A"/>
+      <g fill="#8CF2D4"><circle cx="32" cy="16" r="4"/><circle cx="32" cy="48" r="4"/><circle cx="16" cy="32" r="4"/><circle cx="48" cy="32" r="4"/></g>
+    <g transform="translate(59 6) scale(0.5)">
+      <path d="M0-16 Q2-2 16 0 Q2 2 0 16 Q-2 2-16 0 Q-2-2 0-16" fill="#FFC27A"/>
+    </g>
+    </g>
+    <text x="629" y="79" font-size="30" font-weight="700" text-anchor="start" letter-spacing="0" fill="#F6FBF7">论文研究 Agent</text>
+    <text x="629" y="116" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ACE7D8">确定论文范围，按需调用阅读工具</text>
+    <path d="M648 156V184" stroke="#517778" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <circle cx="648" cy="184" r="5" fill="#517778"/>
+    <path d="M280 210V198Q280 184 294 184H786Q800 184 800 198V210" stroke="#517778" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <path d="M272 206h16l-8 12z" fill="#517778"/>
+    <path d="M792 206h16l-8 12z" fill="#517778"/>
+    <rect x="32" y="219" width="496" height="286" rx="18" fill="url(#mint)" stroke="#98D4BF" stroke-width="1.6"/>
+    <g transform="translate(50 248) scale(1.06)">
+      <g stroke="#133D41" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.8">
+        <ellipse cx="87" cy="139" rx="70" ry="8" fill="#A0D8C5" stroke="none"/>
+        <rect x="24" y="18" width="87" height="111" rx="8" fill="#53B89B" transform="rotate(-11 68 75)"/>
+        <g transform="rotate(6 83 65)">
+          <path d="M50 9H106L130 33V117Q130 125 122 125H50Q42 125 42 117V17Q42 9 50 9Z" fill="#FFFEF4"/>
+          <path d="M106 9V33H130" fill="#8EE7CA"/>
+          <path d="M57 30H88" stroke-width="6"/>
+          <path d="M57 46H114M57 56H108M57 94H112M57 104H88" stroke="#87A8A1"/>
+          <rect x="52" y="64" width="68" height="21" fill="#95E6C9" stroke="none" rx="3"/>
+          <path d="M57 74H95"/>
+        </g>
+        <path d="M131 104L162 135" stroke-width="17"/>
+        <path d="M131 104L162 135" stroke-width="10" stroke="#FFA451"/>
+        <circle cx="113" cy="85" r="34" fill="#FFBE6B"/>
+        <circle cx="113" cy="85" r="26" fill="#F9FFF7"/>
+        <path d="M93 83H132" stroke="#86E3C0" stroke-width="14"/>
+        <path d="M96 83H129M96 96H118"/>
+        <path d="M96 72Q100 65 109 65" stroke="#B8D5CF"/>
+      </g>
+    <g transform="translate(151 33) scale(0.625)">
+      <path d="M0-16 Q2-2 16 0 Q2 2 0 16 Q-2 2-16 0 Q-2-2 0-16" fill="#178672"/>
+    </g>
+    <g transform="translate(8 96) scale(0.5)">
+      <path d="M0-16 Q2-2 16 0 Q2 2 0 16 Q-2 2-16 0 Q-2-2 0-16" fill="#178672"/>
+    </g>
+    </g>
+    <text x="256" y="286" font-size="16" font-weight="700" text-anchor="start" letter-spacing="1.4" fill="#086856">分块文本索引</text>
+    <text x="256" y="328" font-size="31" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">正文检索</text>
+    <text x="256" y="369" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#38565E">BM25 + BGE / FAISS</text>
+    <path d="M59 420h442" stroke="#ACD8CA" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    <text x="280.0" y="452" font-size="20" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#38565E">RRF 融合排名，可选精排</text>
+    <text x="280.0" y="479" font-size="20" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#38565E">Agent 阅读命中的原文片段</text>
+    <rect x="552" y="219" width="496" height="286" rx="18" fill="url(#sand)" stroke="#EAC599" stroke-width="1.6"/>
+    <g transform="translate(570 248) scale(1.06)">
+      <ellipse cx="90" cy="139" rx="72" ry="8" fill="#F2C89E"/>
+      <g stroke="#173844" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.6">
+        <rect x="15" y="26" width="109" height="104" rx="12" fill="#EF9B57" transform="rotate(-8 69 78)"/>
+        <rect x="31" y="18" width="109" height="109" rx="12" fill="#FFFBEC" transform="rotate(-3 85 72)"/>
+        <rect x="46" y="10" width="113" height="112" rx="13" fill="#244854"/>
+        <path d="M56 30V20H66M139 20H149V30M56 102V112H66M139 112H149V102" fill="none" stroke="#BAE2D8" stroke-width="2.8"/>
+        <path d="M58 68C58 49 73 36 90 36Q104 31 116 37C139 40 150 57 146 77C141 99 120 101 103 99C83 104 59 94 58 68Z" fill="#66818B" stroke="#A9BCC0" stroke-width="2"/>
+        <path d="M66 61C69 44 83 40 99 43C112 44 117 50 106 57C90 58 89 71 77 75Q64 76 66 61Z" fill="#75E4C1" stroke="#B3FFE7" stroke-width="2"/>
+        <path d="M132 52Q143 59 141 72Q140 84 133 79L126 66Q121 56 132 52Z" fill="#FFAB55" stroke="#FFE0AC" stroke-width="2"/>
+        <path d="M83 74Q73 80 80 88Q88 95 94 84Q93 71 83 74ZM119 74Q130 71 130 82Q124 94 115 86Q109 78 119 74Z" fill="#8993E7" stroke="#DBDBFF" stroke-width="2"/>
+        <circle cx="104" cy="83" r="6" fill="#E8EFEC" stroke="none"/>
+        <circle cx="104" cy="67" r="4" fill="#F79080" stroke="none"/>
+        <path d="M135 64L160 45H174" stroke="#FFE1A6" fill="none" stroke-width="2.5"/>
+        <circle cx="172" cy="45" r="5" fill="#FFB061" stroke-width="2"/>
+      </g>
+    <g transform="translate(15 15) scale(0.625)">
+      <path d="M0-16 Q2-2 16 0 Q2 2 0 16 Q-2 2-16 0 Q-2-2 0-16" fill="#C0601B"/>
+    </g>
+    <g transform="translate(165 118) scale(0.625)">
+      <path d="M0-16 Q2-2 16 0 Q2 2 0 16 Q-2 2-16 0 Q-2-2 0-16" fill="#C0601B"/>
+    </g>
+    </g>
+    <text x="776" y="286" font-size="16" font-weight="700" text-anchor="start" letter-spacing="1.4" fill="#994815">PDF 原页与选区</text>
+    <text x="776" y="328" font-size="31" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">图表阅读</text>
+    <text x="776" y="369" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#38565E">按图注和正文定位</text>
+    <path d="M579 420h442" stroke="#E6C9A5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    <text x="800.0" y="452" font-size="20" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#38565E">视觉模型读取选中的原页或局部图像</text>
+    <text x="800.0" y="479" font-size="20" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#38565E">保留原图与图注，供读者核对</text>
+    <path d="M280 505V519Q280 533 294 533H786Q800 533 800 519V505M540 533V560" stroke="#517778" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <path d="M532 555h16l-8 12z" fill="#517778"/>
+    <circle cx="540" cy="533" r="5" fill="#517778"/>
+    <rect x="149" y="568" width="782" height="88" rx="18" fill="white" stroke="#AAC7C0" stroke-width="1.6"/>
+    <g transform="translate(178 585) scale(0.95)">
+      <path d="M27 3L48 11V27Q47 46 27 54Q7 46 6 27V11Z" stroke="#0C6A59" fill="#D3F6E8" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M17 27L24 34L38 19" stroke="#0C6A59" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+    <text x="250" y="621" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">引用校验</text>
+    <path d="M470 591V633" stroke="#C4D7D4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+    <text x="496" y="620" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#38565E">已读证据 ID、论文范围与来源版本</text>
+    <path d="M540 656V689" stroke="#517778" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <path d="M532 684h16l-8 12z" fill="#517778"/>
+    <rect x="32" y="697" width="1016" height="96" rx="18" fill="url(#sea)" stroke="none" stroke-width="1.6"/>
+    <text x="64" y="753" font-size="17" font-weight="700" text-anchor="start" letter-spacing="2.2" fill="#85EFD1">回答</text>
+    <text x="204" y="754" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0" fill="#FFFDF4">没有。脾脏 Dice 下降了 0.49 个百分点。</text>
+    <rect x="778" y="720" width="242" height="50" rx="12" fill="#FFDFB5" stroke="none" stroke-width="1.6"/>
+    <text x="899" y="752" font-size="21" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#643312">EMCAD · 表 2</text>
+    </g>
+</svg>

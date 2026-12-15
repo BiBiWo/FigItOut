@@ -65,14 +65,19 @@ figitout serve --no-dispatch --index .evidencedesk/papers
 
 ## 工作原理
 
+<picture>
+  <source media="(max-width: 640px)" srcset="assets/architecture-zh-mobile.svg">
+  <img width="100%" src="assets/architecture-zh.svg" alt="从脾脏 Dice 对比问题到带引用的回答。研究 Agent 按需检索正文、读取图表，再核对证据 ID、论文范围与来源版本。">
+</picture>
+
+以 [EMCAD 表 2](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6) 为例，Agent 按需阅读正文或图表，也可以结合两者。只有实际读过的材料才会进入证据记录，供系统校验引用。
+
 | 环节 | 可以检查什么 |
 | --- | --- |
 | [混合检索](corecoder/rag/index.py) | BM25 与 BGE 向量检索分别召回，RRF 融合排名，可选 Cross-Encoder 精排。 |
 | [证据校验](corecoder/rag/research.py) | 搜索命中后，Agent 需要实际阅读片段。系统核对引用 ID、论文范围与来源版本。 |
 | [图表阅读](corecoder/rag/visual.py) | 原始 PDF 页面或指定区域与视觉模型解读分别展示，方便检查读图错误。 |
 | [跨会话记忆](corecoder/rag/memory.py) | SQLite 保存明确写入的偏好与笔记。回答仍需引用论文原文。 |
-
-[查看系统架构图](README.md#how-it-works)
 
 ## 评测结果
 

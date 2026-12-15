@@ -58,21 +58,12 @@ Open **[localhost:8765](http://127.0.0.1:8765)**. The first ingest downloads BGE
 
 ## How it works
 
-```mermaid
-flowchart LR
-    PDF[Paper] --> Text[Page-aware chunks]
-    PDF --> Pages[Page images and captions]
-    Text --> BM[BM25]
-    Text --> Dense[BGE + FAISS]
-    BM --> Rank[RRF + optional reranking]
-    Dense --> Rank
-    Rank --> Read[Read passages]
-    Pages --> View[Inspect figures]
-    Read --> Ledger[Evidence ledger]
-    View --> Ledger
-    Ledger --> Cite[Check citations]
-    Cite --> Answer[Answer with page links]
-```
+<picture>
+  <source media="(max-width: 640px)" srcset="assets/architecture-mobile.svg">
+  <img width="100%" src="assets/architecture.svg" alt="The agent answers the spleen Dice question by reading passages or figures and checking evidence IDs, paper scope and source versions.">
+</picture>
+
+For the [EMCAD Table 2](https://openaccess.thecvf.com/content/CVPR2024/papers/Rahman_EMCAD_Efficient_Multi-scale_Convolutional_Attention_Decoding_for_Medical_Image_Segmentation_CVPR_2024_paper.pdf#page=6) question, the agent can read text, inspect the figure, or use both. Only sources it actually reads enter the evidence ledger for citation checks.
 
 | What you can check | Where to look |
 | --- | --- |
