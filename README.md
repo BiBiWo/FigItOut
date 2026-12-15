@@ -85,8 +85,6 @@ BM25 finds names and abbreviations. BGE and FAISS find passages with similar mea
 
 ### What we built on CoreCoder
 
-FigItOut builds on Yufeng He's [CoreCoder 0.15.0](https://github.com/he-yufeng/CoreCoder/tree/c15b392b9af3a32e055bcb4b9e2b0da1c0e4bf38) under its [MIT license](LICENSE). Start with [Agent.chat](corecoder/agent.py) for the main loop, then follow [ResearchRunner](corecoder/rag/research.py) to see how a tool call becomes a citation.
-
 | CoreCoder design | How FigItOut uses it |
 | --- | --- |
 | [Agent loop](corecoder/agent.py) and [model client](corecoder/llm.py) | The model picks a tool, reads the result, and decides what to do next. The research layer resolves follow-ups, rewrites queries, scopes searches, and limits calls, time, and tokens. |

@@ -85,8 +85,6 @@ figitout serve --no-dispatch --index .evidencedesk/papers
 
 ### 我们沿用了 CoreCoder 的哪些设计
 
-FigItOut 基于 Yufeng He 的 [CoreCoder 0.15.0](https://github.com/he-yufeng/CoreCoder/tree/c15b392b9af3a32e055bcb4b9e2b0da1c0e4bf38) 开发，保留了上游的 [MIT 许可证](LICENSE)。读代码可以从 [Agent.chat](corecoder/agent.py) 开始，再看 [ResearchRunner](corecoder/rag/research.py) 怎样把一次工具调用变成一条可以打开的引用。
-
 | CoreCoder 的设计 | FigItOut 怎么用 |
 | --- | --- |
 | [Agent 主循环](corecoder/agent.py) 与 [模型接口](corecoder/llm.py) | 模型选择工具，拿到结果后再决定下一步。研究层加入了指代消解、查询改写和论文范围控制，也给请求次数、工具调用、时间和 Token 设了上限。 |
