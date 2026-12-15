@@ -135,7 +135,6 @@ corecoder/                            # Agent engine and research app
 examples/research/                    # Dataset and evaluation scripts
 eval/                                 # Metric definitions and protocols
 tests/                                # Regression tests
-docs/                                 # Evaluation report
 assets/                               # Diagrams and demo
 ```
 
@@ -143,7 +142,7 @@ assets/                               # Diagrams and demo
 
 ## Evaluation
 
-We ran 200 tasks over 14 papers, 163 pages, and 240 user turns. **137 tasks passed all checks (68.5%).** A pass required the answer to cover the requested points, follow the instructions, support its claims, cite valid sources, and finish with the correct status.
+The V6 run covered 200 tasks and 240 user turns across 14 papers (163 pages). With `--review-answer` enabled, **137 of 200 tasks passed model grading (68.5%)**. The rubric covered completeness, factual support, citation validity, and compliance with task requirements.
 
 | Task | Passed | Rate |
 | --- | ---: | ---: |
@@ -154,8 +153,6 @@ We ran 200 tasks over 14 papers, 163 pages, and 240 user turns. **137 tasks pass
 | Cross-paper comparisons | 10 / 30 | 33.3% |
 
 Answers were strongest on tables and single-paper questions. Cross-paper comparisons sometimes missed conditions or attributed a method to the wrong paper. Check the citations for each paper separately.
-
-An assistant checked answers against their sources. There was no independent human blind review. The evaluation used answer review, which is off by default in the web app. [Full results, retrieval experiments, and limitations](docs/evaluation.md)
 
 The package keeps the upstream name `corecoder`. Both `figitout` and `evidencedesk` run the research CLI. Install from this checkout.
 

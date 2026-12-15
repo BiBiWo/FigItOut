@@ -31,8 +31,8 @@
     <text x="280" y="239" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">eval/  ·  tests/</text>
     <text x="280" y="264" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0" fill="#38565E">Protocols and tests</text>
     <rect x="260" y="289" width="280" height="68" rx="13" fill="#FFFFFF" stroke="#C3D6D1" stroke-width="1.6"/>
-    <text x="280" y="319" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">docs/  ·  assets/</text>
-    <text x="280" y="344" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0" fill="#38565E">Reports and media</text>
+    <text x="280" y="319" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">assets/</text>
+    <text x="280" y="344" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0" fill="#38565E">Diagrams and demo</text>
     <rect x="260" y="367" width="280" height="68" rx="13" fill="#FFFFFF" stroke="#C3D6D1" stroke-width="1.6"/>
     <text x="280" y="397" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102F3A">pyproject.toml</text>
     <text x="280" y="422" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0" fill="#38565E">Install and run</text>
