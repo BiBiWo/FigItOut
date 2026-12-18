@@ -2,7 +2,7 @@
 
 <img src="assets/figitout.svg" alt="FigItOut — Read the paper. Follow the evidence." width="100%">
 
-**[中文](README_CN.md) · [Demo](#demo) · [Quick start](#quick-start) · [Architecture](#architecture) · [Project structure](#project-structure) · [Evaluation](#evaluation)**
+**[中文](README_CN.md) · [Demo](#demo) · [Quick start](#quick-start) · [Architecture](#architecture) · [Project structure](#project-structure)**
 
 </div>
 
@@ -60,7 +60,7 @@ python -m pip install -e ".[rag,local,pdf,web]"
 cp -n .env.example .env
 ```
 
-Set `EVIDENCEDESK_API_KEY`, `EVIDENCEDESK_BASE_URL`, and `EVIDENCEDESK_MODEL` in `.env` for an OpenAI-compatible service with tool calling. To use a separate vision model for figures, set `EVIDENCEDESK_VISION_MODEL`.
+Set `EVIDENCEDESK_API_KEY`, `EVIDENCEDESK_BASE_URL`, and `EVIDENCEDESK_MODEL` in `.env` for an OpenAI-compatible service with tool calling. List additional chat models on the same endpoint in `EVIDENCEDESK_WEB_MODELS`, separated by commas. To use a separate vision model for figures, set `EVIDENCEDESK_VISION_MODEL`.
 
 ```bash
 figitout ingest examples/emcad-synapse.pdf --structure-only --index .evidencedesk/papers
@@ -100,7 +100,7 @@ BM25 finds names and abbreviations. BGE and FAISS find passages with similar mea
 - `figitout ask --session` takes a session file. Use `--plan` to request a plan and `--approve-plan` to continue.
 - `--rewrite-query` rewrites searches, `--repair-citations` permits a citation repair attempt, and `--review-answer` adds a model call to check coverage and supporting evidence.
 - `figitout memory` manages preferences and notes by owner. The web app can bind a note to a specific version of a paper.
-- The quick start disables worker dispatch with `--no-dispatch`. The separate [four-role team](corecoder/rag/team.py) is experimental. Tests have yet to show a consistent quality gain.
+- The quick start disables worker dispatch with `--no-dispatch`. Run [`figitout team`](corecoder/rag/team.py) separately to assign one researcher per paper and have two more agents synthesize and check the answer.
 - `--workspace` enables file tools and Bash. Bash runs without OS-level isolation. `figitout undo` cannot reverse shell commands.
 
 </details>
@@ -109,7 +109,7 @@ BM25 finds names and abbreviations. BGE and FAISS find passages with similar mea
 
 [![The CoreCoder engine lives in corecoder. Paper research, retrieval, and the web app live in corecoder/rag.](assets/structure.svg)](assets/structure.svg)
 
-For the web app, start with [web.html](corecoder/rag/web.html) and [web.py](corecoder/rag/web.py). To trace a question, follow [query interpretation](corecoder/rag/nlu.py) → [retrieval](corecoder/rag/index.py) → [reading and citation checks](corecoder/rag/research.py). See [examples/research](examples/research/) for experiments and [tests](tests/) for regression cases.
+For the web app, start with [web.html](corecoder/rag/web.html), [web.js](corecoder/rag/web.js), and [web.py](corecoder/rag/web.py). To trace a question, follow [query interpretation](corecoder/rag/nlu.py) → [retrieval](corecoder/rag/index.py) → [research loop](corecoder/rag/research.py) → [citation checks](corecoder/rag/citations.py). See [examples/research](examples/research/) for experiments and [tests](tests/) for regression cases.
 
 <details>
 <summary>Browse the main files and directories</summary>
@@ -125,10 +125,12 @@ corecoder/                            # Agent engine and research app
     ├── embeddings.py / index.py      # Vector cache, SQLite and FAISS
     ├── contextual.py / reranking.py  # Retrieval context and reranking
     ├── nlu.py / memory.py            # Follow-ups, preferences and notes
-    ├── research.py / visual.py       # Evidence from text and figures
+    ├── research.py / budget.py       # Research loop, budgets and retries
+    ├── citations.py / visual.py      # Per-answer citations and visual evidence
     ├── runtime.py / mcp_server.py    # Hooks, tool access and MCP
     ├── delegation.py / team.py       # Subtasks and team research
-    ├── web.py / web.html             # FastAPI, SSE and browser UI
+    ├── web.py / web.html             # FastAPI, SSE and page structure
+    ├── web.js / web.css              # Browser interactions and styles
     └── evaluation.py                 # Scoring and evidence checks
 examples/research/                    # Dataset and evaluation scripts
 eval/                                 # Metric definitions and protocols
@@ -138,19 +140,7 @@ assets/                               # Diagrams and demo
 
 </details>
 
-## Evaluation
-
-The V6 run covered 200 tasks and 240 user turns across 14 papers (163 pages). With `--review-answer` enabled, **137 of 200 tasks passed model grading (68.5%)**. The rubric covered completeness, factual support, citation validity, and compliance with task requirements.
-
-| Task | Passed | Rate |
-| --- | ---: | ---: |
-| Tables | 25 / 30 | 83.3% |
-| Single-paper text | 56 / 70 | 80.0% |
-| Architecture diagrams | 12 / 15 | 80.0% |
-| Multi-turn questions | 12 / 20 | 60.0% |
-| Cross-paper comparisons | 10 / 30 | 33.3% |
-
-Answers were strongest on tables and single-paper questions. Cross-paper comparisons sometimes missed conditions or attributed a method to the wrong paper. Check the citations for each paper separately.
+## Development
 
 The package keeps the upstream name `corecoder`. Both `figitout` and `evidencedesk` run the research CLI. Install from this checkout.
 
@@ -164,6 +154,6 @@ python -m pytest tests -q
 
 [![CoreCoder engine size](https://img.shields.io/badge/engine-1532_LoC-176d63)](corecoder/agent.py)
 
-Python package inventory including the upstream engine and the research extension, verified by [tests](tests/test_core.py) — 48 files, 10,250 physical lines, 9,023 net lines.
+Python package inventory including the upstream engine and the research extension, verified by [tests](tests/test_core.py) — 50 files, 10,371 physical lines, 9,111 net lines.
 
 </details>

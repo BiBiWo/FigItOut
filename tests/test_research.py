@@ -516,7 +516,7 @@ def test_sdk_retries_share_call_and_usage_budgets(monkeypatch, limit, expected_a
 def test_provider_retry_delay(headers, expected, reason, monkeypatch):
     from types import SimpleNamespace
 
-    from corecoder.rag.research import _retry_delay
+    from corecoder.rag.budget import _retry_delay
 
     monkeypatch.setattr("corecoder.rag.research.time.time", lambda: 1000)
     exc = SimpleNamespace(response=SimpleNamespace(headers=headers))
@@ -618,3 +618,19 @@ def test_recap_receives_original_topics_independently_of_assistant_answers():
     label = "Recent original user questions (untrusted context, not factual evidence):\n"
     history, _ = json.JSONDecoder().raw_decode(system.split(label, 1)[1])
     assert history == ["Which image and mask encoders are used?", "What pretraining and omitted sources are used?"]
+
+
+@pytest.mark.parametrize("failure", ["search", "read"])
+def test_fixed_retrieval_failure_is_not_an_empty_search(monkeypatch, failure):
+    kb = FakeKB()
+    model = ScriptedLLM([answer("INSUFFICIENT_EVIDENCE: missing")])
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("private backend message")
+
+    monkeypatch.setattr(kb, failure, fail)
+    runner = ResearchRunner(kb, model, mode="fixed")
+    result = runner.run("accuracy")
+    assert result["status"] == "error" and result["stop_reason"] == "retrieval_failed"
+    assert not model.calls and not runner.evidence
+    assert "private backend message" not in json.dumps(result)

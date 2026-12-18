@@ -10,7 +10,9 @@ import shutil
 import sqlite3
 import threading
 import uuid
-from dataclasses import asdict, is_dataclass
+from collections import Counter
+from dataclasses import asdict, dataclass, is_dataclass
+from functools import cached_property
 from pathlib import Path
 
 import faiss
@@ -28,6 +30,57 @@ def _digest(path: Path) -> str:
     return checksum.hexdigest()
 
 
+class IndexNotBuiltError(ValueError):
+    """No published generation exists at the selected path."""
+
+
+@dataclass
+class _SearchScope:
+    """Lazy ranking data for one document or the full published generation."""
+
+    rows: list[dict]
+    positions: list[int] | None
+    texts: dict[str, str]
+    index: faiss.IndexFlatIP
+
+    @cached_property
+    def lexical(self):
+        tokens = [tokenize(self.texts[row["chunk_id"]]) for row in self.rows]
+        if not any(tokens):
+            return None
+        scorer = BM25Okapi(tokens)
+        # Count each term once per chunk. Positive IDF keeps tiny corpora rankable.
+        frequencies = Counter(term for counts in scorer.doc_freqs for term in counts)
+        scorer.idf = {term: float(np.log1p((len(tokens) - count + 0.5) / (count + 0.5))) for term, count in frequencies.items()}
+        return scorer
+
+    @cached_property
+    def vectors(self):
+        if self.positions is None:
+            return self.index
+        scoped = faiss.IndexFlatIP(self.index.d)
+        scoped.add(np.vstack([self.index.reconstruct(i) for i in self.positions]))
+        return scoped
+
+    def rank_terms(self, query):
+        terms = tokenize(query)
+        if not terms or self.lexical is None:
+            return []
+        return sorted(
+            ((i, float(score)) for i, score in enumerate(self.lexical.get_scores(terms)) if score > 0),
+            key=lambda pair: (-pair[1], self.rows[pair[0]]["chunk_id"]),
+        )
+
+    def rank_vector(self, vector):
+        vectors = validate_vectors([vector], 1, self.index.d)
+        faiss.normalize_L2(vectors)
+        scores, positions = self.vectors.search(vectors, len(self.rows))
+        return sorted(
+            ((int(i), float(score)) for score, i in zip(scores[0], positions[0]) if i >= 0),
+            key=lambda pair: (-pair[1], self.rows[pair[0]]["chunk_id"]),
+        )
+
+
 class KnowledgeBase:
     def __init__(self, path: Path, embedder, reranker=None, rerank_candidates=20):
         self.path = Path(path)
@@ -41,6 +94,7 @@ class KnowledgeBase:
         self._chunks: list[dict] = []
         self._by_id: dict[str, dict] = {}
         self._index = None
+        self._scopes: dict[str | None, _SearchScope] = {}
         self.manifest: dict = {}
         self.cache_path = self.path / "embeddings.sqlite3"
         with sqlite3.connect(self.cache_path) as connection:
@@ -50,6 +104,29 @@ class KnowledgeBase:
                 PRIMARY KEY (fingerprint, text_hash))""")
         if (self.path / "CURRENT").exists():
             self._load()
+
+    @staticmethod
+    def require_published(path: Path):
+        if not (path / "CURRENT").is_file():
+            raise IndexNotBuiltError(f"No index at {path}. Run figitout ingest first and use the same --index path.")
+
+    def _activate(self, rows, texts, index, manifest):
+        # Called only after successful publication or verification. Drop all old scopes together.
+        self._chunks = rows
+        self._retrieval_texts = texts
+        self._by_id = {row["chunk_id"]: row for row in rows}
+        self._index = index
+        self.manifest = manifest
+        self._scopes = {None: _SearchScope(rows, None, texts, index)}
+        positions = {}
+        for i, row in enumerate(rows):
+            positions.setdefault(row["doc_id"], []).append(i)
+        for doc_id, indices in positions.items():
+            self._scopes[doc_id] = (
+                self._scopes[None]
+                if len(indices) == len(rows)
+                else _SearchScope([rows[i] for i in indices], indices, texts, index)
+            )
 
     def _load(self):
         generation = (self.path / "CURRENT").read_text().strip()
@@ -85,8 +162,7 @@ class KnowledgeBase:
                 raise ValueError("Vector count/dimensions do not match metadata")
         except (OSError, sqlite3.Error, KeyError, json.JSONDecodeError, RuntimeError) as exc:
             raise ValueError("Knowledge-base generation is incomplete or corrupt; rebuild it") from exc
-        self._retrieval_texts = search_texts
-        self._chunks, self._by_id, self._index, self.manifest = chunks, {row["chunk_id"]: row for row in chunks}, index, manifest
+        self._activate(chunks, search_texts, index, manifest)
 
     def build(self, chunks: list, retrieval_texts=None, retrieval_profile=None) -> dict:
         """Publish only after every vector and metadata row is durable and checked.
@@ -214,13 +290,7 @@ class KnowledgeBase:
                 pointer_temp.unlink(missing_ok=True)
                 shutil.rmtree(directory, ignore_errors=True)
                 raise
-            self._retrieval_texts = search_texts
-            self._chunks, self._by_id, self._index, self.manifest = (
-                records,
-                {row["chunk_id"]: row for row in records},
-                index,
-                manifest,
-            )
+            self._activate(records, search_texts, index, manifest)
             return {
                 "chunks": len(records),
                 "documents": len({row["doc_id"] for row in records}),
@@ -232,7 +302,7 @@ class KnowledgeBase:
 
     def _require_index(self):
         if self._index is None:
-            raise ValueError("Knowledge base has not been built; run ingest first")
+            raise IndexNotBuiltError("Knowledge base has not been built; run ingest first")
 
     def search(
         self,
@@ -255,40 +325,16 @@ class KnowledgeBase:
             raise ValueError("mode must be hybrid, bm25, or dense")
         with self._lock:
             self._require_index()
-            indices = [i for i, row in enumerate(self._chunks) if doc_id is None or row["doc_id"] == doc_id]
-            if not indices:
+            scope = self._scopes.get(doc_id)
+            if scope is None:
                 return []
-            rows = [self._chunks[i] for i in indices]
-            lexical, dense = [], []
-            if mode != "dense":
-                tokenized = [tokenize(self._retrieval_texts[row["chunk_id"]]) for row in rows]
-                query_tokens = tokenize(query)
-                if query_tokens and any(tokenized):
-                    scorer = BM25Okapi(tokenized)
-                    # rank_bm25's negative/zero IDFs can invert tiny-corpus results; use positive BM25 IDF.
-                    count = len(tokenized)
-                    for term in scorer.idf:
-                        frequency = sum(term in freq for freq in scorer.doc_freqs)
-                        scorer.idf[term] = float(np.log1p((count - frequency + 0.5) / (frequency + 0.5)))
-                    scores = scorer.get_scores(query_tokens)
-                    lexical = sorted(
-                        ((i, float(value)) for i, value in enumerate(scores) if value > 0),
-                        key=lambda pair: (-pair[1], rows[pair[0]]["chunk_id"]),
-                    )
+            rows = scope.rows
+            lexical = scope.rank_terms(query) if mode != "dense" else []
+            dense = []
             if mode != "bm25":
                 encode_query = getattr(self.embedder, "embed_query", None)
                 vector = encode_query(query) if encode_query else self.embedder.embed([query])[0]
-                vector = validate_vectors([vector], 1, self._index.d)
-                faiss.normalize_L2(vector)
-                # Filter before ranking, so the best scoped result cannot disappear behind unrelated documents.
-                subset = np.vstack([self._index.reconstruct(i) for i in indices])
-                scoped = faiss.IndexFlatIP(self._index.d)
-                scoped.add(subset)
-                distances, positions = scoped.search(vector, len(rows))
-                dense = sorted(
-                    ((int(i), float(score)) for score, i in zip(distances[0], positions[0]) if i >= 0),
-                    key=lambda pair: (-pair[1], rows[pair[0]]["chunk_id"]),
-                )
+                dense = scope.rank_vector(vector)
             if mode == "bm25":
                 ranking = lexical
             elif mode == "dense":

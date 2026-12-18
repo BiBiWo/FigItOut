@@ -430,3 +430,48 @@ def test_legacy_citation_still_opens_after_upgrade(tmp_path):
     assert c.get(path + "/citations/c1?turn=1").status_code == 404
     assert events(c.post(path + "/ask", json={"question": "Again?"}))[0]["turn"] == 1
     assert c.get(path + "/citations/c1?turn=1").status_code == 200
+
+
+def test_web_assets_and_empty_index_message(tmp_path):
+    from corecoder.rag.embeddings import OfflineHashEmbedding
+    from corecoder.rag.index import KnowledgeBase
+
+    kb = KnowledgeBase(tmp_path / "kb", OfflineHashEmbedding())
+    c = TestClient(create_app(kb, lambda: ScriptedLLM([]), tmp_path / "sessions"))
+    html = c.get("/").text
+    for asset, media in [("/web.js", "text/javascript"), ("/web.css", "text/css")]:
+        response = c.get(asset)
+        assert asset in html and response.status_code == 200
+        assert response.headers["content-type"].startswith(media)
+    result = c.get("/api/documents")
+    assert result.status_code == 503 and "figitout ingest" in result.json()["detail"]
+
+
+def test_served_model_choices_follow_configuration(tmp_path, monkeypatch):
+    import uvicorn
+
+    from corecoder.rag.embeddings import OfflineHashEmbedding
+    from corecoder.rag.index import KnowledgeBase
+    from corecoder.rag.web import serve
+    from tests.test_research import chunk
+
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "kb"
+    KnowledgeBase(path, OfflineHashEmbedding()).build([chunk()])
+    values = {"EVIDENCEDESK_API_KEY": "local-only", "EVIDENCEDESK_MODEL": "primary"}
+    monkeypatch.setattr("corecoder.rag.config.configuration", lambda _: values)
+    monkeypatch.setattr("corecoder.rag.config.make_embedder", lambda _: OfflineHashEmbedding())
+    apps = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: apps.append(app))
+
+    def choices():
+        serve(path, None, 8765)
+        payload = TestClient(apps[-1]).get("/api/models").json()
+        return {m["name"]: m["id"] for m in payload["models"]}
+
+    assert choices() == {"primary": "default"}
+    values["EVIDENCEDESK_WEB_MODELS"] = "alt, primary, org/extra,alt, "
+    a = choices()
+    assert set(a) == {"primary", "alt", "org/extra"}
+    values["EVIDENCEDESK_WEB_MODELS"] = "org/extra,alt"
+    assert choices() == a

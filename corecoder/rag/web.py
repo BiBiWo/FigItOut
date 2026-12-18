@@ -1,6 +1,7 @@
 """Local-only research demo; sessions persist at completed turn boundaries."""
 
 import asyncio
+import hashlib
 import json
 import re
 import shutil
@@ -14,6 +15,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .index import IndexNotBuiltError
 from .research import ResearchRunner
 
 
@@ -92,9 +94,20 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
     def home():
         return FileResponse(Path(__file__).with_name("web.html"))
 
+    @app.get("/web.js")
+    def javascript():
+        return FileResponse(Path(__file__).with_name("web.js"), media_type="text/javascript")
+
+    @app.get("/web.css")
+    def stylesheet():
+        return FileResponse(Path(__file__).with_name("web.css"), media_type="text/css")
+
     @app.get("/api/documents")
     def documents():
-        return {"documents": kb.list_documents()}
+        try:
+            return {"documents": kb.list_documents()}
+        except IndexNotBuiltError:
+            raise HTTPException(503, "找不到论文索引，请先运行 figitout ingest 并核对 --index 路径。") from None
 
     @app.get("/api/models")
     def models():
@@ -256,7 +269,7 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
                 temp.replace(record)
                 return result
             except (ValueError, OSError):
-                raise HTTPException(409, "压缩未完成，请恢复会话后重试；原始记录或压缩前快照仍保留。") from None
+                raise HTTPException(409, "压缩失败，已保留原始记录或快照。请恢复会话后重试。") from None
             finally:
                 with guard:
                     active.discard(session_id)
@@ -330,7 +343,7 @@ def create_app(kb, llm_factory, session_dir=Path(".evidencedesk/web_sessions"), 
             if session_id in active:
                 raise HTTPException(409, "Session is running")
         try:
-            from .research import _evidence_hash
+            from .citations import _evidence_hash
             from .visual import SOURCE_FIELDS
 
             if path.stat().st_size > 20_000_000:
@@ -482,14 +495,16 @@ def serve(index, shell_config, port, hooks_config=None, mcp_config=None, allowed
     from .memory import MemoryStore
     from .research import _ResearchPermission
 
+    KnowledgeBase.require_published(index)
     values = configuration(shell_config)
     config = ResearchConfig.from_values(values, model)
-    choices = {
-        "default": config,
-        "ds": ResearchConfig.from_values(values, "deepseek-chat"),
-        "ds_reasoner": ResearchConfig.from_values(values, "deepseek-reasoner"),
-        "qwen": ResearchConfig.from_values(values, "qwen"),
-    }
+    choices = {"default": config}
+    for name in values.get("EVIDENCEDESK_WEB_MODELS", "").split(","):
+        name = name.strip()
+        if name and name != config.model:
+            # Keep the saved browser selection stable when the list is reordered.
+            key = hashlib.sha256(name.encode()).hexdigest()[:16]
+            choices[key] = ResearchConfig.from_values(values, name)
     kb = KnowledgeBase(index, make_embedder(values), reranker=make_reranker(values, index))
     permission = _ResearchPermission()
     permission._always.update(allowed_tools)

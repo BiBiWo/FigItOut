@@ -19,22 +19,11 @@ venv/
 data/
 .env.*
 !.env.example
-reports/*.jsonl
-reports/*.xml
-reports/*.log
-# Local run responses/screenshots stay private; only reviewed summaries are versioned.
-reports/*.json
-reports/*.png
-!reports/evaluation_dataset_inventory.json
-!reports/retrieval_enhancement_acceptance.json
-!reports/pdf_exploration_acceptance.json
-!reports/quality_fix_acceptance.json
+# Local experiment outputs and reports.
+/reports/
 
 # User-provided papers remain local.
 article_pdfs/
-
-# Local delivery evidence (relocated from reports root).
-/reports/evidence/
 
 # Keep personal papers, model weights and session storage out of releases.
 *.pdf

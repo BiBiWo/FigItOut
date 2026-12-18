@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from corecoder.rag.cli import main
 
 
@@ -43,7 +45,25 @@ def test_cli_ingest_restart_search_and_memory(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["text"] == "small objects"
 
 
-def test_cli_reports_incomplete_configuration_without_key(tmp_path, monkeypatch, capsys):
+@pytest.fixture
+def built_index(tmp_path, capsys):
+    source = tmp_path / "notes.md"
+    source.write_text("# Evidence\n\nA document about methods.")
+    assert main(["ingest", str(source), "--backend", "offline", "--index", str(tmp_path / "kb")]) == 0
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("command", [["ask", "q", "--mode", "fixed", "--backend", "offline"], ["serve"], ["search", "q"]])
+def test_missing_index_stops_before_model_setup(tmp_path, monkeypatch, capsys, command):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("corecoder.rag.config.make_embedder", lambda *a: pytest.fail("download before index check"))
+    monkeypatch.setattr("corecoder.rag.cli.make_embedder", lambda *a: pytest.fail("download before index check"))
+    assert main([*command, "--index", "missing"]) == 2
+    assert "figitout ingest" in capsys.readouterr().err
+    assert not (tmp_path / "missing").exists()
+
+
+def test_cli_reports_incomplete_configuration_without_key(built_index, tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     for key in ["EVIDENCEDESK_API_KEY", "SJTU_API_KEY", "OPENAI_API_KEY"]:
         monkeypatch.delenv(key, raising=False)
@@ -56,7 +76,7 @@ def test_cli_memory_requires_name(tmp_path, capsys):
     assert "--name" in capsys.readouterr().err
 
 
-def test_compare_propagates_failed_arm(tmp_path, monkeypatch, capsys):
+def test_compare_propagates_failed_arm(built_index, tmp_path, monkeypatch, capsys):
     from corecoder.rag.config import ResearchConfig
     from corecoder.rag.research import ResearchRunner
 
@@ -68,7 +88,7 @@ def test_compare_propagates_failed_arm(tmp_path, monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out)["comparison"]["agent"]["status"] == "error"
 
 
-def test_cli_tool_budget_reaches_real_runners_and_preserves_defaults(tmp_path, monkeypatch, capsys):
+def test_cli_tool_budget_reaches_real_runners_and_preserves_defaults(built_index, tmp_path, monkeypatch, capsys):
     from corecoder.rag.config import ResearchConfig
     from corecoder.rag.research import ResearchRunner
     from corecoder.rag.team import TeamResearchRunner

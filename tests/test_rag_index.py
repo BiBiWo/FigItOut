@@ -182,3 +182,28 @@ def test_empty_kb_and_invalid_search_are_explicit(tmp_path):
     for kwargs in [{"query": ""}, {"query": "a", "top_k": 0}, {"query": "a", "mode": "unknown"}]:
         with pytest.raises(ValueError):
             kb.search(**kwargs)
+
+
+def test_scoped_rankers_are_reused_until_a_new_index_is_published(tmp_path, monkeypatch):
+    from corecoder.rag import index
+
+    kb = KnowledgeBase(tmp_path, CountingEmbedding())
+    kb.build([chunk("a", "original text"), chunk("b", "original result", doc_id="paper-b")])
+    created = []
+    for module, name in [(index, "BM25Okapi"), (index.faiss, "IndexFlatIP")]:
+        original = getattr(module, name)
+
+        def counted(*args, factory=original, key=name):
+            created.append(key)
+            return factory(*args)
+
+        monkeypatch.setattr(module, name, counted)
+    for _ in range(3):
+        assert {r["chunk_id"] for r in kb.search("original")} == {"a", "b"}
+        assert [r["chunk_id"] for r in kb.search("original", doc_id="paper-a")] == ["a"]
+    assert created.count("BM25Okapi") == 2
+    assert created.count("IndexFlatIP") == 1
+    kb.build([chunk("c", "fresh result"), chunk("d", "new result", doc_id="paper-b")])
+    assert not kb.search("original", mode="bm25")
+    assert [r["chunk_id"] for r in kb.search("fresh", doc_id="paper-a")] == ["c"]
+    assert created.count("BM25Okapi") == 4 and created.count("IndexFlatIP") == 3

@@ -2,7 +2,7 @@
 
 <img src="assets/figitout.svg" alt="FigItOut — Read the paper. Follow the evidence." width="100%">
 
-**[English](README.md) · [网页演示](#网页演示) · [快速开始](#快速开始) · [系统架构](#系统架构) · [项目结构](#项目结构) · [评测结果](#评测结果)**
+**[English](README.md) · [网页演示](#网页演示) · [快速开始](#快速开始) · [系统架构](#系统架构) · [项目结构](#项目结构)**
 
 </div>
 
@@ -60,7 +60,7 @@ python -m pip install -e ".[rag,local,pdf,web]"
 cp -n .env.example .env
 ```
 
-在 `.env` 填写模型服务的密钥 `EVIDENCEDESK_API_KEY`、接口地址 `EVIDENCEDESK_BASE_URL` 和主模型名 `EVIDENCEDESK_MODEL`。服务需要兼容 OpenAI 接口，主模型需要支持工具调用。要读图，可以用 `EVIDENCEDESK_VISION_MODEL` 单独指定视觉模型。
+在 `.env` 填写模型服务的密钥 `EVIDENCEDESK_API_KEY`、接口地址 `EVIDENCEDESK_BASE_URL` 和主模型名 `EVIDENCEDESK_MODEL`。服务需要兼容 OpenAI 接口，主模型需要支持工具调用。同一服务支持多个对话模型时，可以在 `EVIDENCEDESK_WEB_MODELS` 里填入额外的模型名，用英文逗号分隔。要读图，可以用 `EVIDENCEDESK_VISION_MODEL` 单独指定视觉模型。
 
 ```bash
 figitout ingest examples/emcad-synapse.pdf --structure-only --index .evidencedesk/papers
@@ -100,7 +100,7 @@ figitout serve --no-dispatch --index .evidencedesk/papers
 - `figitout ask --session` 指定会话文件，`--plan` 和 `--approve-plan` 分别用于拟定和批准计划。
 - `--rewrite-query` 开启查询改写，`--repair-citations` 允许尝试修订引用，`--review-answer` 额外检查回答是否覆盖了问题。复核会消耗模型调用次数。
 - `figitout memory` 管理偏好和笔记。不同用户的记录分开保存。网页还能把笔记绑定到某一版论文。
-- `--no-dispatch` 关闭子任务派发，快速启动使用了这个选项。单独的 [四角色协作模式](corecoder/rag/team.py) 仍在实验中，尚未观察到稳定的质量提升。
+- `--no-dispatch` 关闭子任务派发，快速启动使用了这个选项。要让两个研究员分读论文，再由综合者和核查者复查，可单独运行 [`figitout team`](corecoder/rag/team.py)。
 - `--workspace` 会启用文件工具和 Bash。Bash 没有操作系统级隔离，`figitout undo` 也无法撤销终端命令造成的外部变更。
 
 </details>
@@ -109,7 +109,7 @@ figitout serve --no-dispatch --index .evidencedesk/papers
 
 [![FigItOut 目录，核心引擎在 corecoder，论文研究功能在 corecoder/rag](assets/structure-zh.svg)](assets/structure-zh.svg)
 
-想改网页，先看 [web.html](corecoder/rag/web.html) 和 [web.py](corecoder/rag/web.py)。想看一个问题怎么找到原文，沿着 [查询理解](corecoder/rag/nlu.py) → [检索](corecoder/rag/index.py) → [阅读与引用](corecoder/rag/research.py) 读。实验脚本在 [examples/research](examples/research/)，测试用例在 [tests](tests/)。
+想改网页，先看 [web.html](corecoder/rag/web.html)、[web.js](corecoder/rag/web.js) 和 [web.py](corecoder/rag/web.py)。想看一个问题怎么找到原文，沿着 [查询理解](corecoder/rag/nlu.py) → [检索](corecoder/rag/index.py) → [研究流程](corecoder/rag/research.py) → [引用校验](corecoder/rag/citations.py) 读。实验脚本在 [examples/research](examples/research/)，测试用例在 [tests](tests/)。
 
 <details>
 <summary>展开主要目录和文件说明</summary>
@@ -125,10 +125,12 @@ corecoder/                            # Agent 引擎与论文应用
     ├── embeddings.py / index.py      # 向量缓存、SQLite 与 FAISS
     ├── contextual.py / reranking.py  # 检索上下文与精排
     ├── nlu.py / memory.py            # 追问、偏好与笔记
-    ├── research.py / visual.py       # 原文、图表与引用校验
+    ├── research.py / budget.py       # 问答流程、请求预算与重试
+    ├── citations.py / visual.py      # 逐轮引用校验与图表读取
     ├── runtime.py / mcp_server.py    # Hooks、工具权限与 MCP
     ├── delegation.py / team.py       # 子任务与多角色协作
-    ├── web.py / web.html             # FastAPI、SSE 与网页
+    ├── web.py / web.html             # FastAPI、SSE 与页面结构
+    ├── web.js / web.css              # 网页交互与样式
     └── evaluation.py                 # 评分与证据核对
 examples/research/                    # 数据构建与评测脚本
 eval/                                 # 指标定义与评测协议
@@ -138,22 +140,10 @@ assets/                               # 架构图与演示动图
 
 </details>
 
-## 评测结果
-
-V6 在 14 篇论文（163 页）上完成了 200 个任务，共 240 轮问答。使用 `--review-answer` 配置时，**模型评分通过率为 68.5%（137/200）**。评分考虑回答是否完整、事实是否有依据、引用是否有效，以及是否按要求完成任务。
-
-| 题型节选 | 通过数 | 成功率 |
-| --- | ---: | ---: |
-| 表格 | 25 / 30 | 83.3% |
-| 单论文文字 | 56 / 70 | 80.0% |
-| 结构图 | 12 / 15 | 80.0% |
-| 多轮问题 | 12 / 20 | 60.0% |
-| 跨论文比较 | 10 / 30 | 33.3% |
-
-读单篇论文和表格时表现较好。跨论文比较容易漏掉条件或混淆方法归属，建议逐篇打开引用核对。
+## 本地开发
 
 <details>
-<summary>本地开发与测试</summary>
+<summary>安装开发依赖并运行测试</summary>
 
 Python 包名沿用 `corecoder`，`figitout` 和 `evidencedesk` 指向同一研究入口。请从本仓库安装。
 

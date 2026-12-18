@@ -29,9 +29,10 @@ def main():
             assert ".." not in relative.parts
             assert (checkout / relative).read_bytes() == archive.read(name), name
             assert (package.parent / relative).read_bytes() == archive.read(name), name
-        asset = "corecoder/rag/web.html"
-        assert asset in archive.namelist(), "research web asset is missing from wheel"
-        assert (package / "rag/web.html").read_bytes() == archive.read(asset)
+        for filename in ("web.html", "web.js", "web.css"):
+            asset = f"corecoder/rag/{filename}"
+            assert asset in archive.namelist(), f"missing web asset: {filename}"
+            assert (checkout / asset).read_bytes() == (package / "rag" / filename).read_bytes() == archive.read(asset)
     with tempfile.TemporaryDirectory(prefix="corecoder-wheel-") as work:
         cli = shutil.which("corecoder")
         assert cli, "installed console entry point is missing"

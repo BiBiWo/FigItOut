@@ -171,6 +171,8 @@ def main(argv=None):
         values = configuration(args.shell_config)
         from .index import KnowledgeBase
 
+        if args.command != "ingest":
+            KnowledgeBase.require_published(args.index)
         embedder = make_embedder(values, args.backend, args.embedding_model)
         kb = KnowledgeBase(
             args.index, embedder, reranker=make_reranker(values, args.index) if args.command not in {"ingest", "info"} else None

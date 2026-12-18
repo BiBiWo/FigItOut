@@ -1,0 +1,151 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #183a39;
+  background: #f4f5ef;
+}
+body {
+  max-width: 1150px;
+  margin: 35px auto;
+  padding: 0 20px;
+}
+header {
+  border-bottom: 1px solid #cbd4cc;
+  padding-bottom: 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 32px;
+}
+p {
+  line-height: 1.65;
+}
+.tag {
+  font-size: 13px;
+  color: #62716c;
+}
+main {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+section {
+  background: white;
+  border: 1px solid #dce0d7;
+  border-radius: 12px;
+  padding: 20px;
+}
+label {
+  display: block;
+  margin: 12px 0 5px;
+}
+select,
+textarea,
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #aebfb3;
+  border-radius: 6px;
+  font: inherit;
+}
+textarea {
+  height: 100px;
+  resize: vertical;
+}
+button {
+  background: #176d63;
+  color: white;
+  border: 0;
+  padding: 11px 16px;
+  border-radius: 6px;
+  margin: 12px 6px 0 0;
+  cursor: pointer;
+}
+button:not(.cite):enabled:hover {
+  background: #14574f;
+}
+button:not(.cite):enabled:active {
+  background: #123b41;
+}
+button:focus-visible {
+  outline: 2px solid #176d63;
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.cite {
+  background: #ddf5ec;
+  color: #12594c;
+  padding: 1px 6px;
+  margin: 0 3px;
+  font: inherit;
+  text-decoration: underline;
+}
+.cite:enabled:hover {
+  background: #c0eade;
+}
+.cite:enabled:active {
+  background: #aadfcf;
+}
+.answer,
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+#history article {
+  border-bottom: 1px solid #e2e6de;
+  padding: 12px 0;
+}
+summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+#tasks {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+#trace {
+  font-size: 12px;
+  max-height: 250px;
+  overflow: auto;
+}
+#status {
+  min-height: 24px;
+  color: #176659;
+}
+#sources details {
+  border-top: 1px solid #dce0d7;
+}
+small {
+  color: #66716b;
+}
+@media (max-width: 800px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+header p {
+  margin-bottom: 0;
+}
+header h1 {
+  margin-top: 6px;
+}
+.tag {
+  letter-spacing: 1.6px;
+  font-weight: 650;
+  color: #176d63;
+}
+select {
+  background: white;
+  color: inherit;
+}
+button {
+  font-size: 14px;
+}
+#compact + small {
+  margin-top: 8px;
+}
