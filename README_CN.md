@@ -10,7 +10,7 @@
 
 **FigItOut 是一款论文阅读助手。** 你可以拿一篇论文追问实验细节，也可以把几篇论文放在一起比较。读到想核实的数字，点一下「查看依据」，原文和 PDF 页面就会出现在对话旁边。
 
-我们基于 Claude Code 风格的编程智能体 [CoreCoder](https://github.com/he-yufeng/CoreCoder) 搭建了 FigItOut 的 **Agent Harness**。这套框架沿用了 CoreCoder 的主循环、工具调用和上下文管理机制等，并加入了论文检索、图表阅读和引用校验。详见下文[《我们沿用了 CoreCoder 的哪些设计》](#我们沿用了-corecoder-的哪些设计)。
+我基于 Claude Code 风格的编程智能体 [CoreCoder](https://github.com/he-yufeng/CoreCoder) 搭建了 FigItOut 的 **Agent Harness**。这套框架沿用了 CoreCoder 的主循环、工具调用和上下文管理机制等，并加入了论文检索、图表阅读和引用校验。详见下文[《沿用了 CoreCoder 的哪些设计》](#沿用了-corecoder-的哪些设计)。
 
 ## 网页演示
 
@@ -83,7 +83,7 @@ figitout serve --no-dispatch --index .evidencedesk/papers
 
 检索时，BM25 擅长找模型名和缩写，BGE 与 FAISS 用来找语义相近的段落。系统用 RRF 合并两路排名，还可以用 Cross-Encoder 精排。给片段加上的检索说明只用于搜索，读者点开引用看到的仍是原文。
 
-### 我们沿用了 CoreCoder 的哪些设计
+### 沿用了 CoreCoder 的哪些设计
 
 | CoreCoder 的设计 | FigItOut 怎么用 |
 | --- | --- |
