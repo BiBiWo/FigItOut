@@ -75,6 +75,26 @@ Open [localhost:8765](http://127.0.0.1:8765) and keep the default model selected
 > [!NOTE]
 > The setup above indexes and searches locally. Questions may send passages and page images to your model provider and incur charges. Use papers you can share with that service and keep the app on localhost.
 
+## End-to-end evaluation
+
+The V6 run on November 29, 2026 used an AI-generated evaluation set based on 14 papers. The **200 tasks spanned 240 user turns**. Each of the 180 single-turn tasks and 20 three-turn conversations counted once. Scoring used the final answer in each conversation.
+
+| Task type | Tasks | Passed | Strict success rate |
+|---|---:|---:|---:|
+| Single-paper questions | 70 | 56 | 80.00% |
+| Multi-turn questions | 20 | 12 | 60.00% |
+| Cross-paper questions | 30 | 10 | 33.33% |
+| Insufficient evidence and abstention | 20 | 15 | 75.00% |
+| Tables | 30 | 25 | 83.33% |
+| Architecture diagrams | 15 | 12 | 80.00% |
+| Line and bar charts | 10 | 4 | 40.00% |
+| Qualitative segmentation figures | 5 | 3 | 60.00% |
+| **Total** | **200** | **137** | **68.50%** |
+
+A strict pass required all key points, compliance with the question’s constraints, support from the original text or figures, a valid run status, and valid citations. Automated checks validated citations. An AI assistant reviewed each answer against the text and images the agent read. There was no independent blind human review.
+
+This single-agent run enabled answer review and disabled cross-task memory. The web app disables answer review by default.
+
 ## Architecture
 
 [![The research agent reads passages or figures, checks citations, and links the answer to the source page.](assets/architecture.svg)](assets/architecture.svg)
