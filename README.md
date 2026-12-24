@@ -79,6 +79,8 @@ Open [localhost:8765](http://127.0.0.1:8765) and keep the default model selected
 
 The V6 run on November 29, 2026 used an AI-generated evaluation set based on 14 papers. The **200 tasks spanned 240 user turns**. Each of the 180 single-turn tasks and 20 three-turn conversations counted once. Scoring used the final answer in each conversation.
 
+The evaluation used the SJTU API. **Qwen3.8-27B** (`qwen3.8-27b`) interpreted figures and tables, and `qwen` generated text answers.
+
 | Task type | Tasks | Passed | Strict success rate |
 |---|---:|---:|---:|
 | Single-paper questions | 70 | 56 | 80.00% |
